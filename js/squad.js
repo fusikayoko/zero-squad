@@ -105,29 +105,17 @@ function squadUpdate(dt) {
   SQ.camY += (c.y - SQ.camY) * Math.min(1, dt * 2.2);
 
   // 倒地救援：任何距离、任何阶段都要有人去拉
-  const down = G.ops.find(o => o.downed && o.alive);
-  if (down) {
-    const rescuer = G.ops.find(o => o.task && o.task.type === 'revive' && o.task.id === down.id);
+  const downedOp = G.ops.find(o => o.downed && o.alive);
+  if (downedOp) {
+    const rescuer = G.ops.find(o => o.task && o.task.type === 'revive' && o.task.id === downedOp.id);
     if (!rescuer) {
-      const helper = G.ops.filter(o => o.alive && !o.downed && o.id !== down.id)
-        .sort((a, b) => dist2(a, down) - dist2(b, down))[0];
+      const helper = G.ops.filter(o => o.alive && !o.downed && o.id !== downedOp.id)
+        .sort((a, b) => dist2(a, downedOp) - dist2(b, downedOp))[0];
       if (helper) {
-        opTaskRaw(helper, { type: 'revive', id: down.id });
-        callout(helper, `我去拉${down.name}！`, 'rescue', 3);
+        opTaskRaw(helper, { type: 'revive', id: downedOp.id });
+        callout(helper, `我去拉${downedOp.name}！`, 'rescue', 3);
         if (SQ.phase !== 'RESCUE') { SQ.prevPhase = SQ.phase; SQ.phase = 'RESCUE'; SQ.rescueT = 0; SQ.rescueCover = null; }
       }
-    }
-  }
-  // 倒地救援优先
-  const down = G.ops.find(o => o.downed && o.alive);
-  if (down && SQ.phase !== 'RESCUE') {
-    const helper = G.ops.filter(o => o.alive && !o.downed).sort((a, b) => dist2(a, down) - dist2(b, down))[0];
-    if (helper && dist2(helper, down) < 10) {
-      SQ.prevPhase = SQ.phase;
-      SQ.phase = 'RESCUE'; SQ.rescueT = 0;
-      helper.tasks = [{ type: 'revive', id: down.id }];
-      helper.task = null; helper.state = 'TASK'; helper.path = null;
-      callout(helper, `我去拉${down.name}！`, 'rescue');
     }
   }
 
