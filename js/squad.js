@@ -227,16 +227,20 @@ function buildStackSlots() {
   let vx = I.x - O.x, vy = I.y - O.y;
   const L = Math.hypot(vx, vy) || 1; vx /= L; vy /= L;
   const lx = -vy, ly = vx; // 侧向
-  const clampSlot = (p) => {
-    if (!walkable(Math.floor(p.x), Math.floor(p.y))) return { x: O.x, y: O.y };
+  const ok = (p) => walkable(Math.floor(p.x), Math.floor(p.y));
+  // 沿门外排成一条纵向叠人队列，间距 ≥1.05 格，避免互相挤
+  const mk = (fwd, side, face) => {
+    let p = { x: O.x + vx * fwd + lx * side, y: O.y + vy * fwd + ly * side, face };
+    if (!ok(p)) { p = { x: O.x + vx * fwd, y: O.y + vy * fwd, face }; }
+    if (!ok(p)) p = { x: O.x, y: O.y, face };
     return p;
   };
   const face = Math.atan2(I.y - O.y, I.x - O.x);
   return {
-    LEAD: clampSlot({ x: O.x + lx * 0.85 + vx * 0.15, y: O.y + ly * 0.85 + vy * 0.15, face }),
-    SHIELD: clampSlot({ x: O.x - lx * 0.85 + vx * 0.15, y: O.y - ly * 0.85 + vy * 0.15, face }),
-    BREACH: clampSlot({ x: O.x + vx * 0.45, y: O.y + vy * 0.45, face }),
-    MARK: clampSlot({ x: O.x - vx * 1.4, y: O.y - vy * 1.4, face: face + Math.PI })
+    LEAD: mk(0.30, 0.95, face),
+    SHIELD: mk(0.30, -0.95, face),
+    BREACH: mk(-1.15, 0.15, face),
+    MARK: mk(-2.35, 0, face + Math.PI)
   };
 }
 function assignStack() {
@@ -252,13 +256,15 @@ function assignStack() {
 /* ---------- 叠人 ---------- */
 function phaseStack(dt) {
   SQ.phaseT += dt;
-  const ok = ROLE_ORDER.every(code => {
+  const need = ['LEAD', 'SHIELD', 'BREACH'];
+  const near = (code) => {
     const op = opByCode(code), s = SQ.stackSlots[code];
     if (!op || !op.alive || op.downed) return true;
-    return Math.hypot(op.x - s.x, op.y - s.y) < 0.6;
-  });
-  if (SQ.phaseT > 4 && !ok) assignStack();
-  if (ok || SQ.phaseT > 7) {
+    return Math.hypot(op.x - s.x, op.y - s.y) < 0.95;
+  };
+  const ok = need.every(near);
+  if (SQ.phaseT > 1.8 && !ok) assignStack();
+  if (ok || SQ.phaseT > 4.5) {
     SQ.phase = 'MIRROR'; SQ.phaseT = 0;
     const breacher = opByCode('BREACH');
     callout(breacher, '窥探镜……', 'mirror');
@@ -512,7 +518,7 @@ function phaseClear(dt) {
       if (G.ops.some(o => o.task && o.task.type === 'detain' && o.task.id === w.id)) continue;
       const cand = G.ops.filter(o => o.alive && !o.downed && !(o.task && o.task.type === 'detain'))
         .sort((a, b) => dist2(a, w) - dist2(b, w))[0];
-      if (cand && SQ.phaseT > 0.8) {
+      if (cand && SQ.phaseT > 0.15) {
         opTaskRaw(cand, { type: 'detain', id: w.id });
         callout(cand, '倒地的我控制住。', 'detain', 5);
       }
