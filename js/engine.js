@@ -233,6 +233,7 @@ function loadMission(mission) {
   G.seals = {};
   G.counters = (typeof buildCounters === 'function') ? buildCounters(mission) : [];
   G.breakers = (b.breakers || []).map(x => ({ ...x }));
+  G.intel = (b.intel || []).map(i => ({ x: i.x + 0.5, y: i.y + 0.5, room: i.roomId, taken: false, prog: 0 }));
   G.finishWounded = false;
   const boss = G.enemies.find(e => e.boss);
   if (boss) {
@@ -1012,6 +1013,7 @@ function checkWin() {
   if (unhandled) return false;
   const unsecured = G.hostages.some(h => h.alive && !h.secured);
   if (unsecured) return false;
+  if ((G.intel || []).some(i => !i.taken)) return false;
   finish(true);
   return true;
 }
@@ -1105,6 +1107,19 @@ function stepSim(dt) {
     h.danger = clamp(h.danger + (near ? dt * 0.30 : -dt * 0.5), 0, 1);
     G.stats.maxHostageDanger = Math.max(G.stats.maxHostageDanger, h.danger);
     if (h.danger >= 1) { h.alive = false; pushLog('人质被处决。', 'bad'); }
+  }
+  // 异常情报回收
+  for (const it of G.intel || []) {
+    if (it.taken) continue;
+    const o = G.ops.find(o => o.alive && !o.downed && Math.hypot(o.x - it.x, o.y - it.y) < 0.95);
+    if (o) {
+      it.prog += dt;
+      if (it.prog > 1.2) {
+        it.taken = true;
+        G.stats.intel = (G.stats.intel || 0) + 1;
+        pushLog(`${o.name}：异常情报已回收（${G.stats.intel}/${G.intel.length}）。`, 'good');
+      }
+    } else it.prog = Math.max(0, it.prog - dt * 0.5);
   }
   // 异常距离 / 暴露状态 / 换弹重叠
   const hero = G.enemies.find(e => e.boss && e.alive);
