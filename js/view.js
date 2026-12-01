@@ -448,6 +448,10 @@ function drawFrame(dt) {
   const ctx = V.ctx;
   ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
   ctx.clearRect(0, 0, V.W, V.H);
+  // 震屏 / 闪光白屏衰减
+  V.shake = Math.max(0, (V.shake || 0) - dt * 2.2);
+  V.flashWhite = Math.max(0, (V.flashWhite || 0) - dt * 2.8);
+  if (V.shake > 0.01) ctx.translate((Math.random() - 0.5) * 18 * V.shake, (Math.random() - 0.5) * 18 * V.shake);
   // 背景
   const bg = ctx.createRadialGradient(V.W * 0.5, V.H * 0.45, 60, V.W * 0.5, V.H * 0.5, Math.max(V.W, V.H) * 0.75);
   bg.addColorStop(0, '#0a1018');
@@ -1419,11 +1423,37 @@ function drawFx(ctx) {
       ctx.fillStyle = `rgba(255,180,90,${a * 0.5})`;
       ctx.beginPath(); ctx.arc(f.x * TILE, f.y * TILE, (1 - a) * 16, 0, 7); ctx.fill();
     } else if (f.type === 'flash') {
-      const g = ctx.createRadialGradient(f.x * TILE, f.y * TILE, 2, f.x * TILE, f.y * TILE, f.r * TILE * (0.4 + (1 - a) * 0.9));
-      g.addColorStop(0, `rgba(255,255,255,${a * 0.9})`);
-      g.addColorStop(1, 'rgba(255,255,255,0)');
+      const k = 1 - a;
+      const cx2 = f.x * TILE, cy2 = f.y * TILE;
+      // 主爆闪
+      const g = ctx.createRadialGradient(cx2, cy2, 2, cx2, cy2, f.r * TILE * (0.35 + k * 1.1));
+      g.addColorStop(0, `rgba(255,255,255,${a * 0.95})`);
+      g.addColorStop(0.35, `rgba(255,245,210,${a * 0.55})`);
+      g.addColorStop(1, 'rgba(255,240,190,0)');
       ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(f.x * TILE, f.y * TILE, f.r * TILE, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx2, cy2, f.r * TILE, 0, 7); ctx.fill();
+      // 冲击波双环
+      for (let r = 0; r < 2; r++) {
+        ctx.strokeStyle = `rgba(255,255,255,${a * (0.7 - r * 0.3)})`;
+        ctx.lineWidth = 3 - r * 1.2;
+        ctx.beginPath();
+        ctx.arc(cx2, cy2, f.r * TILE * (0.25 + k * (0.9 + r * 0.35)), 0, 7);
+        ctx.stroke();
+      }
+      // 星芒
+      ctx.save();
+      ctx.translate(cx2, cy2);
+      ctx.globalAlpha = a * 0.85;
+      for (let s = 0; s < 8; s++) {
+        const ang2 = s / 8 * Math.PI * 2 + V.t * 0.6;
+        const len = f.r * TILE * (0.5 + k * 1.2) * (s % 2 ? 0.6 : 1);
+        const lg = ctx.createLinearGradient(0, 0, Math.cos(ang2) * len, Math.sin(ang2) * len);
+        lg.addColorStop(0, 'rgba(255,255,255,0.9)');
+        lg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.strokeStyle = lg; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ang2) * len, Math.sin(ang2) * len); ctx.stroke();
+      }
+      ctx.restore();
     } else if (f.type === 'text') {
       ctx.fillStyle = f.color; ctx.globalAlpha = a;
       ctx.font = '700 11px "Microsoft YaHei",sans-serif';
@@ -1585,6 +1615,11 @@ function drawPost(ctx) {
   g.addColorStop(0, 'rgba(0,0,0,0)');
   g.addColorStop(1, 'rgba(0,0,0,0.72)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, V.W, V.H);
+  // 闪光白屏
+  if (V.flashWhite > 0.01) {
+    ctx.fillStyle = `rgba(255,255,255,${V.flashWhite * 0.85})`;
+    ctx.fillRect(0, 0, V.W, V.H);
+  }
   // 噪点
   if (V.grain) {
     const pat = ctx.createPattern(V.grain, 'repeat');
