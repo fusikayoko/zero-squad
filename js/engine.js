@@ -878,7 +878,7 @@ function updateEnemy(e, dt) {
         e.meleeCd = e.boss ? 1.7 : 1.1;
         damage(t, e.boss ? 55 : 34, e);
         if (e.boss && e.rules && e.rules.includes('thrall') && t.kind === 'op') {
-          t.stunT = 1.6;
+          t.stunT = 0.75;
           pushLog(`${t.name}被击中，短暂失去行动！`, 'bad');
         }
         G.fx.push({ type: 'slash', x: t.x, y: t.y, t: 0, life: 0.25 });
