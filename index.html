@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>ZERO SQUAD · 零号处置组 战术推演</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="map"></canvas>
+  <div id="screenFrame">
+    <i class="fc tl"></i><i class="fc tr"></i><i class="fc bl"></i><i class="fc br"></i>
+    <span class="fz">ZS-07 TACTICAL TERMINAL // FIELD UNIT</span>
+  </div>
+
+  <div id="camBig" class="hidden">
+    <canvas id="camBigCanvas" width="640" height="400"></canvas>
+    <div id="camBigLabel"></div>
+    <div id="camBigHint">B 切换视角 · ESC 关闭</div>
+  </div>
+
+  <div id="hud" class="dim">
+    <header id="top">
+      <div class="brand">
+        <div class="mark"></div>
+        <b>ZERO SQUAD</b>
+      </div>
+      <div class="rec">
+        <span class="dot"></span>
+        <span class="reclabel">REC</span>
+        <b id="clock">T+00:00.0</b>
+      </div>
+      <div class="top-mid">
+        <span class="code-tag" id="missionCode">处置报告 #000</span>
+        <span class="mname" id="missionName">现场</span>
+      </div>
+      <div class="top-right">
+        <span class="tlabel">阶段</span><b id="phaseTag">待命</b>
+        <span class="tlabel">速度</span><b id="speedTag">1×</b>
+        <span id="pauseFlag" class="paused">PAUSED</span>
+        <span class="org">零号处置组 · 演练</span>
+      </div>
+    </header>
+
+    <aside id="left">
+      <div class="panel" style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+        <div class="panel-title">小队 / AI FIRE TEAM</div>
+        <div id="opList" style="overflow:auto;"></div>
+      </div>
+      <div class="panel" style="margin-top:10px;">
+        <div class="panel-title">头盔画面 / BODYCAM</div>
+        <div id="camGrid"></div>
+      </div>
+    </aside>
+
+    <aside id="right">
+      <div class="panel">
+        <div class="panel-title">目标档案 / TARGET FILE</div>
+        <div id="targetFile"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">演练 / DRILL</div>
+        <div id="drill"></div>
+      </div>
+      <div class="panel" style="flex:1; display:flex; flex-direction:column; overflow:hidden; min-height:120px;">
+        <div class="panel-title">无线电 / RADIO</div>
+        <div id="log"></div>
+      </div>
+    </aside>
+
+    <footer id="bottom">
+      <div id="modeTag" class="paused">战术暂停</div>
+      <div id="buttons">
+        <button class="btn primary" id="btnPause">暂停 / 继续 <kbd>SPACE</kbd></button>
+        <button class="btn" id="btnS1">1×</button>
+        <button class="btn" id="btnS2">2×</button>
+        <button class="btn" id="btnS4">4×</button>
+        <button class="btn" id="btnRecenter">跟随镜头 <kbd>C</kbd></button>
+        <button class="btn" id="btnRoeMode">倒地目标：拘捕</button>
+        <button class="btn" id="btnRestart">重开 <kbd>R</kbd></button>
+        <button class="btn" id="btnNewMap">换楼 <kbd>N</kbd></button>
+      </div>
+      <div id="hint">滚轮缩放 · 中键拖动平移 · C 回镜头 · 1/2/3 调速</div>
+    </footer>
+
+    <div id="cleared"><span>已清除</span><b>0</b></div>
+    <div id="statusStrip">
+      <div class="ss-group squad"><i></i>SQUAD<em>0/4</em></div>
+      <div class="ss-group threat"><i></i>THREAT<em>0</em></div>
+      <div class="ss-group link"><i></i>LINK<em>0%</em></div>
+      <div class="ss-group signal"><i></i>SIGNAL<em>0%</em></div>
+    </div>
+  </div>
+
+  <div id="subtitle"></div>
+
+  <div id="planPanel" class="plan-panel hidden">
+    <div class="plan-head">
+      <b>战术规划</b>
+      <span>选择突入点与规则，AI 小队将自行执行 CQB 流程</span>
+    </div>
+    <div class="plan-row">
+      <label>突入点</label>
+      <div id="entryList" class="opt-row"></div>
+    </div>
+    <div class="plan-row">
+      <label>交火规则</label>
+      <div id="roeBtns" class="opt-row"></div>
+    </div>
+    <div class="plan-row">
+      <label>破门手段</label>
+      <div id="prefBtns" class="opt-row"></div>
+    </div>
+    <div class="plan-row">
+      <label>难度</label>
+      <div id="diffBtns" class="opt-row"></div>
+    </div>
+    <button class="btn-primary" id="btnStartOp">开始行动 <kbd>ENTER</kbd></button>
+  </div>
+
+  <div id="brief" class="screen"></div>
+  <div id="report" class="screen hidden"></div>
+</div>
+
+<script src="js/levels.js"></script>
+<script src="js/gen.js"></script>
+<script src="js/counters.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/squad.js"></script>
+<script src="js/view.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
