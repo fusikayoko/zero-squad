@@ -197,7 +197,18 @@ function generateBuilding(seed) {
     breakers.push({ id: 'br' + r.id, roomId: r.id, x: d.outside.x + 0.5, y: d.outside.y + 0.5, on: true });
   }
 
-  return { W, H, grid, rooms, corrs, vcor, btype, entries, breakers, rng };
+  // 异常情报点：随机两间房
+  const intel = [];
+  const icand = rooms.filter(r => (r.x1 - r.x0) >= 2 && (r.y1 - r.y0) >= 2);
+  for (let i = 0; i < 2 && icand.length; i++) {
+    const r = icand.splice(Math.floor(rng() * icand.length), 1)[0];
+    let px = r.x0 + 1 + Math.floor(rng() * Math.max(1, r.x1 - r.x0 - 1));
+    let py = r.y0 + 1 + Math.floor(rng() * Math.max(1, r.y1 - r.y0 - 1));
+    if (getG(px, py) !== T.FLOOR) { px = r.x0 + 1; py = r.y0 + 1; }
+    if (getG(px, py) === T.FLOOR) intel.push({ x: px, y: py, roomId: r.id });
+  }
+
+  return { W, H, grid, rooms, corrs, vcor, btype, entries, breakers, intel, rng };
 }
 
 /* 在生成好的楼里布置占领者 */
