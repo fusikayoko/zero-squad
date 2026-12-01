@@ -55,7 +55,8 @@ function resize() {
 }
 function fitCamera() {
   if (!G.mapW) return;
-  V.ins = { l: 268, r: 322, t: 66, b: 60 };
+  const mob = (typeof window !== 'undefined' && window.innerWidth < 820);
+  V.ins = mob ? { l: 8, r: 8, t: 58, b: 118 } : { l: 268, r: 322, t: 66, b: 60 };
   V.insB = V.insBottomExtra || 0;
   V.availW = Math.max(240, V.W - V.ins.l - V.ins.r);
   V.availH = Math.max(180, V.H - V.ins.t - V.ins.b - V.insB);
