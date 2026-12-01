@@ -322,6 +322,39 @@ function updateHud(dt) {
     lg.scrollTop = lg.scrollHeight;
   }
 }
+/* ---------------- 语音播报（浏览器 TTS） ---------------- */
+const Voice = {
+  on: false, zh: null, last: 0, queue: [],
+  pickVoice() {
+    try {
+      const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+      this.zh = vs.find(v => /zh[-_]?CN|中文|Chinese/i.test(v.lang + ' ' + v.name)) || vs[0] || null;
+    } catch { this.zh = null; }
+  },
+  speak(text) {
+    if (!this.on || !window.speechSynthesis) return;
+    const now = performance.now();
+    if (now - this.last < 350) return;
+    this.last = now;
+    try {
+      const u = new SpeechSynthesisUtterance(text.replace(/[·。，、]/g, ' '));
+      if (!this.zh) this.pickVoice();
+      if (this.zh) u.voice = this.zh;
+      u.lang = 'zh-CN'; u.rate = 1.08; u.pitch = 0.95; u.volume = 1;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch { /* ignore */ }
+  },
+  toggle() {
+    this.on = !this.on;
+    if (this.on) { this.pickVoice(); this.speak('语音播报已开启'); }
+    else { try { speechSynthesis.cancel() } catch {} }
+    const b = document.getElementById('btnVoice');
+    if (b) b.textContent = '语音：' + (this.on ? '开' : '关');
+    return this.on;
+  }
+};
+
 function refreshHud() { UI.hudT = 1; }
 
 /* ---------------- 状态条 / 已清除 ---------------- */
@@ -368,6 +401,7 @@ function updateSubtitle(dt) {
     const hl = say.replace(/(门口|镜检|C2|闪光|人质|安全|倒地|换弹|掩护|进|撤|上|安全)/g, '<em>$1</em>');
     el.innerHTML = `${who ? `<span class="who">${who}</span>` : ''}<span class="say">${hl}</span>`;
     el.classList.remove('off');
+    if (typeof Voice !== 'undefined') Voice.speak((who ? who + '：' : '') + say);
   }
   if (UI.subT > 6 || !G.started) el.classList.add('off');
   else el.classList.remove('off');
@@ -485,6 +519,7 @@ function setupInput() {
   document.getElementById('btnS2').onclick = () => setSpeed(2);
   document.getElementById('btnS4').onclick = () => setSpeed(4);
   document.getElementById('btnRecenter').onclick = () => { V.follow = true; V.zoom = Math.max(1.4, V.zoom); applyCamera(); };
+  document.getElementById('btnVoice').onclick = () => Voice.toggle();
   document.getElementById('btnRoeMode').onclick = () => {
     G.finishWounded = !G.finishWounded;
     document.getElementById('btnRoeMode').textContent = '倒地目标：' + (G.finishWounded ? '补枪' : '拘捕');
