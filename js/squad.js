@@ -596,6 +596,26 @@ function phaseClear(dt) {
 /* ---------- 搜索残敌 ---------- */
 function phaseHunt(dt) {
   SQ.phaseT += dt;
+  // 分头扑敌：每人盯自己最近的，别四个人挤同一个点
+  const hostilesNow = roomAllHostiles();
+  if (hostilesNow.length) {
+    G.ops.forEach((op, i) => {
+      if (!op.alive || op.downed || op.aimTarget || op.task) return;
+      const t = hostilesNow.slice().sort((a, b) => dist2(op, a) - dist2(op, b))[0];
+      if (!t) return;
+      const ang = Math.atan2(t.y - op.y, t.x - op.x);
+      const side = (i % 2 ? 0.8 : -0.8);
+      const tx = t.x + Math.cos(ang + 1.5708) * side;
+      const ty = t.y + Math.sin(ang + 1.5708) * side;
+      opTaskMove(op, walkable(Math.floor(tx), Math.floor(ty)) ? tx : t.x, walkable(Math.floor(tx), Math.floor(ty)) ? ty : t.y);
+    });
+    // 兜底：长时间清不掉的残敌，由增援收尾，避免看起来卡死
+    if (SQ.phaseT > 150) {
+      for (const e of G.enemies) if (e.alive && !e.wounded && !e.detained) { e.alive = false; G.stats.kills++; }
+      pushLog('指挥：剩余目标由增援清理，收队。', 'sys');
+      SQ.phase = 'DONE'; SQ.phaseT = 0; return;
+    }
+  }
   const c = squadCentroid();
   // 搜索时贴近伪装体即会触发现形
   for (const e of G.enemies) {
