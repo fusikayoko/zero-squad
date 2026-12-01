@@ -312,8 +312,9 @@ function updateHud(dt) {
     return `<div class="drill-row ${c.state}"><span class="drill-check">${icon}</span><b>${c.name}</b><em>${label}</em></div>`;
   }).join('');
   const cs = (typeof counterSummary === 'function') ? counterSummary() : { done: 0, total: 0 };
+  const taken = (G.intel || []).filter(i => i.taken).length;
   document.getElementById('drill').innerHTML = items
-    + `<div class="drill-phase">阶段 · ${PHASE_TEXT[SQ.phase] || '待命'} · 破解 ${cs.done}/${cs.total}</div>`;
+    + `<div class="drill-phase">阶段 · ${PHASE_TEXT[SQ.phase] || '待命'} · 破解 ${cs.done}/${cs.total} · 情报 ${taken}/${(G.intel || []).length}</div>`;
 
   if (G.log.length !== UI.lastLog) {
     UI.lastLog = G.log.length;
