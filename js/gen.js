@@ -124,6 +124,28 @@ function generateBuilding(seed) {
     r.center = { x: (r.x0 + r.x1) / 2 + 0.5, y: (r.y0 + r.y1) / 2 + 0.5 };
     r.seed = (rng() * 1e6) | 0;
 
+    // 大房间：加一道带开口的隔断墙，避免全是大空盒子
+    const rw = r.x1 - r.x0, rh = r.y1 - r.y0;
+    if (rw >= 6 && rh >= 4 && rng() < 0.7) {
+      const horiz = rw >= rh;
+      const gap = ri(rng, 1, 2);
+      if (horiz) {
+        const wy = r.y0 + Math.floor(rh / 2);
+        const gx = ri(rng, r.x0 + 1, r.x1 - 2);
+        for (let x = r.x0; x <= r.x1; x++) {
+          if (x >= gx && x < gx + gap) continue; // 留门洞
+          if (getG(x, wy) === T.FLOOR) setG(x, wy, T.WALL);
+        }
+      } else {
+        const wx = r.x0 + Math.floor(rw / 2);
+        const gy = ri(rng, r.y0 + 1, r.y1 - 2);
+        for (let y = r.y0; y <= r.y1; y++) {
+          if (y >= gy && y < gy + gap) continue;
+          if (getG(wx, y) === T.FLOOR) setG(wx, y, T.WALL);
+        }
+      }
+    }
+
     // 大房间里加一些隔断/柜体（可作掩体），增加 CQB 层次
     if (area > 54) {
       const nCov = ri(rng, 1, 3);
@@ -183,7 +205,9 @@ function populateBuilding(b, seed) {
   const rng = makeRNG(seed ^ 0x9e3779b9);
   const free = (r) => {
     const pts = [];
-    for (let y = r.y0 + 1; y <= r.y1 - 1; y++) for (let x = r.x0 + 1; x <= r.x1 - 1; x++) pts.push({ x, y });
+    for (let y = r.y0 + 1; y <= r.y1 - 1; y++) for (let x = r.x0 + 1; x <= r.x1 - 1; x++) {
+      if (b.grid[y * b.W + x] === 0) pts.push({ x, y });
+    }
     return pts;
   };
   const randIn = (r) => { const p = free(r); return p.length ? pick(rng, p) : { x: r.x0, y: r.y0 }; };
