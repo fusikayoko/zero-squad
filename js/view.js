@@ -895,6 +895,28 @@ function drawEntries(ctx) {
 
 /* ---------------- 人质 ---------------- */
 function drawObjectives(ctx) {
+  // 异常情报
+  for (const it of G.intel || []) {
+    if (it.taken) continue;
+    if (!tileVisible(Math.floor(it.x), Math.floor(it.y))) continue;
+    ctx.save();
+    ctx.translate(it.x * TILE, it.y * TILE);
+    const pulse = 0.55 + Math.sin(V.t * 3) * 0.3;
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
+    g.addColorStop(0, `rgba(120,255,220,${0.32 * pulse})`);
+    g.addColorStop(1, 'rgba(120,255,220,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 20, 0, 7); ctx.fill();
+    ctx.fillStyle = '#08161a'; ctx.strokeStyle = '#4fe0c0'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(-6, -6, 12, 12, 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#4fe0c0';
+    ctx.font = '700 8px "Consolas",monospace'; ctx.textAlign = 'center';
+    ctx.fillText('X', 0, 3);
+    if (it.prog > 0) {
+      ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(-14, 10, 28, 3);
+      ctx.fillStyle = '#4fe0c0'; ctx.fillRect(-14, 10, 28 * clamp(it.prog / 1.2, 0, 1), 3);
+    }
+    ctx.restore();
+  }
   for (const h of G.hostages) {
     if (!h.alive) continue;
     if (!h.secured && !tileVisible(Math.floor(h.x), Math.floor(h.y))) continue;
