@@ -267,19 +267,22 @@ function buildStackSlots() {
   const L = Math.hypot(vx, vy) || 1; vx /= L; vy /= L;
   const lx = -vy, ly = vx; // 侧向
   const ok = (p) => walkable(Math.floor(p.x), Math.floor(p.y));
-  // 沿门外排成一条纵向叠人队列，间距 ≥1.05 格，避免互相挤
-  const mk = (fwd, side, face) => {
-    let p = { x: O.x + vx * fwd + lx * side, y: O.y + vy * fwd + ly * side, face };
-    if (!ok(p)) { p = { x: O.x + vx * fwd, y: O.y + vy * fwd, face }; }
-    if (!ok(p)) p = { x: O.x, y: O.y, face };
+  // 门轴侧判断：用门外侧可站立空间判断哪边是“近墙”
+  const sideOk = (sign) => ok({ x: O.x + lx * sign * 0.9, y: O.y + ly * sign * 0.9 });
+  const hinge = sideOk(1) ? 1 : -1;
+  // 斜向楔形：沿门轴一侧贴墙，尖端斜指门洞，避免正对门形成剪影
+  const mk = (fwd, side, faceOff) => {
+    let p = { x: O.x + vx * fwd + lx * side, y: O.y + vy * fwd + ly * side, face: Math.atan2(I.y - O.y, I.x - O.x) + faceOff };
+    if (!ok(p)) { p = { x: O.x + vx * fwd, y: O.y + vy * fwd, face: Math.atan2(I.y - O.y, I.x - O.x) }; }
+    if (!ok(p)) p = { x: O.x, y: O.y, face: Math.atan2(I.y - O.y, I.x - O.x) };
     return p;
   };
-  const face = Math.atan2(I.y - O.y, I.x - O.x);
   return {
-    LEAD: mk(0.30, 0.95, face),
-    SHIELD: mk(0.30, -0.95, face),
-    BREACH: mk(-1.15, 0.15, face),
-    MARK: mk(-2.35, 0, face + Math.PI)
+    // 门轴侧(hinge)=1 号尖兵；把手侧=盾手(2号)+破门手，避免两侧对射
+    LEAD: mk(0.15, 0.78 * hinge, 0.5 * hinge),
+    SHIELD: mk(-0.2, -0.72 * hinge, 0.3 * hinge),
+    BREACH: mk(-0.9, -0.6 * hinge, 0.4 * hinge),
+    MARK: mk(-2.2, 0, Math.PI)
   };
 }
 function assignStack() {
