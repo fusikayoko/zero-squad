@@ -232,7 +232,7 @@ function phaseMove(dt) {
     const back = Math.min(SQ.trail.length - 1, (i + 1) * 3);
     const p = SQ.trail[Math.max(0, SQ.trail.length - 1 - back)];
     if (p && Math.hypot(op.x - p.x, op.y - p.y) > 0.35) {
-      if (!op.tasks.length || SQ.phaseT - (op.aiT || 0) > 0.45) {
+      if (!op.tasks.length || (SQ.phaseT - (op.aiT || 0) > 0.75 && Math.hypot(op.x - p.x, op.y - p.y) > 0.8)) {
         op.aiT = SQ.phaseT;
         const lx = -Math.sin(lead.facing), ly = Math.cos(lead.facing);
         const side = i === 0 ? 0.5 : i === 1 ? -0.5 : 0;
