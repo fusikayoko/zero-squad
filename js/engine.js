@@ -240,7 +240,7 @@ function loadMission(mission) {
     boss.rules = ((mission.anomalyRules || []).map(r => r.id));
     boss.disguised = boss.rules.includes('mimic');
   }
-  G.enemySeen = {}; G.intel = {};
+  G.enemySeen = {}; G.intel = [];
   G.vis = new Uint8Array(G.mapW * G.mapH);
   G.explored = new Uint8Array(G.mapW * G.mapH);
   G.lamps = [];
