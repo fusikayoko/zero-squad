@@ -169,6 +169,13 @@ function squadUpdate(dt) {
 
 /* ---------- 选下一间 ---------- */
 function phaseNext(dt) {
+  // 离开刚清完的房间前，先把自己贴的封条拆掉，别把自己关在里面
+  if (SQ.room && SQ.room.doors) {
+    for (const d of SQ.room.doors) {
+      const k = d.tx + ',' + d.ty;
+      if (G.seals && G.seals[k]) { delete G.seals[k]; setTile(d.tx, d.ty, T.DOORO); }
+    }
+  }
   const c = squadCentroid();
   const uncleared = SQ.rooms.filter(r => !r.cleared);
   if (!uncleared.length) {
@@ -481,6 +488,13 @@ function phaseEnter(dt) {
         setTimeout(() => { if (lead.alive && !lead.downed) opTaskMove(lead, B.x, B.y, Math.atan2(I.y - O.y, I.x - O.x)); }, 500);
         callout(shield, '盾上，我先进。', 'shieldfirst', 6);
       }
+    }
+    // 后卫在走廊架枪盯后方，不进房
+    const mark = opByCode('MARK');
+    if (mark && mark.alive && !mark.downed) {
+      const corrAng = Math.atan2(O.y - I.y, O.x - I.x);
+      setTimeout(() => { if (mark.alive && !mark.downed) opHold(mark, corrAng); }, 180);
+      callout(mark, '走廊我盯着，你们进。', 'hallwatch', 8);
     }
     const lead = opByCode('LEAD');
     callout(lead, '进门！左边我的！', 'enter');
