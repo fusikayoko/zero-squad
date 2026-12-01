@@ -1023,10 +1023,13 @@ function stepSim(dt) {
         Math.abs(angDiff(Math.atan2(e.y - o.y, e.x - o.x), o.facing)) < 0.7);
     }
   }
-  // 转身平滑：朝向按最大角速度收敛，避免视角瞬间跳变
+  // 转身平滑：除瞬移外一律按角速度收敛，避免视角跳变
   for (const a of G.ops.concat(G.enemies)) {
-    if (a._ft === undefined || Math.abs(angDiff(a.facing, a._ft)) > 1.4) a._ft = a.facing;
-    else a._ft += clamp(angDiff(a.facing, a._ft), -9 * dt, 9 * dt);
+    if (a._ft === undefined || Math.abs(angDiff(a.facing, a._ft)) > 3.0) a._ft = a.facing;
+    else {
+      const rate = a.kind === 'op' ? 11 : 7;
+      a._ft += clamp(angDiff(a.facing, a._ft), -rate * dt, rate * dt);
+    }
     a.facing = a._ft;
   }
   // 挤开
@@ -1035,11 +1038,19 @@ function stepSim(dt) {
     const a = all[i], b = all[j];
     const dx = b.x - a.x, dy = b.y - a.y;
     const d = Math.hypot(dx, dy);
-    const minD = a.r + b.r - 0.02;
+    const minD = a.r + b.r - 0.08;
     if (d > 0.001 && d < minD) {
-      const push = (minD - d) * 0.5, ux = dx / d, uy = dy / d;
-      if (!hitsSolid(a.x - ux * push, a.y - uy * push, a.r)) { a.x -= ux * push; a.y -= uy * push; }
-      if (!hitsSolid(b.x + ux * push, b.y + uy * push, b.r)) { b.x += ux * push; b.y += uy * push; }
+      // 软分离：只轻推少量，并衰减速度，避免来回弹
+      const push = (minD - d) * 0.2, ux = dx / d, uy = dy / d;
+      if (!hitsSolid(a.x - ux * push, a.y - uy * push, a.r)) { a.x -= ux * push; a.y -= uy * push; a.vx *= 0.9; a.vy *= 0.9; }
+      if (!hitsSolid(b.x + ux * push, b.y + uy * push, b.r)) { b.x += ux * push; b.y += uy * push; b.vx *= 0.9; b.vy *= 0.9; }
+      // 横向让位：两人同向挤在一起时往两侧分开
+      if (a.kind === 'op' && b.kind === 'op') {
+        const nx = -uy, ny = ux;
+        const s = (i % 2 === 0 ? 1 : -1) * 0.6 * dt;
+        if (!hitsSolid(a.x - nx * s, a.y - ny * s, a.r)) { a.x -= nx * s; a.y -= ny * s; }
+        if (!hitsSolid(b.x + nx * s, b.y + ny * s, b.r)) { b.x += nx * s; b.y += ny * s; }
+      }
     }
   }
   // 人质威胁
