@@ -289,7 +289,7 @@ function updateHud(dt) {
     else if (o.downed) { st = '倒地 ' + Math.ceil(o.bleed) + 's'; cls = 'downed'; }
     else if (o.aimTarget) { st = '交火'; cls = 'combat'; }
     else if (o.reloading) st = '换弹';
-    else if (o.task) st = o.task.type === 'revive' ? '救援中' : o.task.type === 'move' ? '移动' : '执行';
+    else if (o.task) st = o.task.type === 'revive' ? '救援中' : o.task.type === 'detain' ? '拘捕中' : o.task.type === 'move' ? '移动' : '执行';
     else if (o.state === 'HOLD') st = (SQ.phase === 'STACK' ? '门口就位' : '戒备');
     const ammo = o.reloading ? 'RELOAD' : (o.ammo + '/' + o.mag);
     return `<div class="opcard ${cls}">
