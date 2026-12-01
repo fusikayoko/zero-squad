@@ -1033,7 +1033,8 @@ function stepSim(dt) {
     a.facing = a._ft;
   }
   // 挤开
-  const all = G.ops.filter(o => o.alive && !o.downed).concat(G.enemies.filter(e => e.alive));
+  const all = G.ops.filter(o => o.alive && !o.downed)
+    .concat(G.enemies.filter(e => e.alive && !e.wounded && !e.detained && !e.disguised));
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const a = all[i], b = all[j];
     const dx = b.x - a.x, dy = b.y - a.y;
