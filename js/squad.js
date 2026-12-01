@@ -449,8 +449,8 @@ function phaseEnter(dt) {
     G.stats.enteredRooms = (G.stats.enteredRooms || 0) + 1;
     const pts = {
       LEAD: { x: I.x + lx * 1.0 + vx * 0.4, y: I.y + ly * 1.0 + vy * 0.4, delay: 0 },
-      SHIELD: { x: I.x - lx * 1.0 + vx * 0.4, y: I.y - ly * 1.0 + vy * 0.4, delay: 0.9 },
-      BREACH: { x: I.x + vx * 1.6, y: I.y + vy * 1.6, delay: 2.0 },
+      SHIELD: { x: I.x - lx * 1.0 + vx * 0.4, y: I.y - ly * 1.0 + vy * 0.4, delay: 0.45 },
+      BREACH: { x: I.x + vx * 1.6, y: I.y + vy * 1.6, delay: 1.1 },
       MARK: { x: O.x - vx * 0.6, y: O.y - vy * 0.6, delay: 0.1 }
     };
     for (const code of ROLE_ORDER) {
@@ -466,14 +466,14 @@ function phaseEnter(dt) {
       const A = pts.LEAD, B = pts.SHIELD;
       if (shield && lead) {
         opTaskRaw(shield, { type: 'move', x: A.x, y: A.y });
-        setTimeout(() => { if (lead.alive && !lead.downed) opTaskMove(lead, B.x, B.y, Math.atan2(I.y - O.y, I.x - O.x)); }, 950);
+        setTimeout(() => { if (lead.alive && !lead.downed) opTaskMove(lead, B.x, B.y, Math.atan2(I.y - O.y, I.x - O.x)); }, 500);
         callout(shield, '盾上，我先进。', 'shieldfirst', 6);
       }
     }
     const lead = opByCode('LEAD');
     callout(lead, '进门！左边我的！', 'enter');
   }
-  if (SQ.phaseT > 4.2) {
+  if (SQ.phaseT > 3.6) {
     SQ.enterAssigned = false;
     if (SQ.hasMonster && !SQ.sealAssigned && !G.seals[SQ.door.tx + ',' + SQ.door.ty]) {
       SQ.phase = 'SEALDOOR'; SQ.phaseT = 0;
