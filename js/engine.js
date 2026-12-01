@@ -343,7 +343,11 @@ function opStepTo(op, tx, ty, dt) {
       op.facing = Math.atan2(cy - op.y, cx - op.x);
       op.moving = false;
       op.doorT = (op.doorT || 0) + dt;
-      if (op.doorT > 0.62) { doorOpen(wp.x, wp.y, false, op); op.doorT = 0; op.path = null; }
+      if (op.doorT > 0.62) {
+        const key = wp.x + ',' + wp.y;
+        if (G.seals && G.seals[key]) { delete G.seals[key]; pushLog(`${op.name}：把封条拆了。`, 'talk'); }
+        doorOpen(wp.x, wp.y, false, op); op.doorT = 0; op.path = null;
+      }
       return false;
     }
   }
@@ -623,6 +627,8 @@ function updateOp(op, dt) {
         op.moving = false;
         op.doorT = (op.doorT || 0) + dt;
         if (op.doorT > 0.62) {
+          const key = node.x + ',' + node.y;
+          if (G.seals && G.seals[key]) { delete G.seals[key]; pushLog(`${op.name}：把封条拆了，开门。`, 'talk'); }
           doorOpen(node.x, node.y, false, op);
           op.doorT = 0; op.path = null;
         }
