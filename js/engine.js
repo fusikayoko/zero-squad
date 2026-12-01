@@ -512,6 +512,12 @@ function damage(ent, dmg, from) {
   G.fx.push({ type: 'dmg', x: ent.x + gauss() * 0.15, y: ent.y - 0.3, t: 0, life: 0.9, text: '-' + Math.round(dmg), color: ent.kind === 'op' ? '#ff5470' : '#ffd166' });
   if (ent.kind === 'op') {
     if (ent.hp <= 0 && !ent.downed) {
+      if (ent.revivedOnce) {
+        ent.hp = 0; ent.alive = false; G.stats.losses++;
+        pushLog(`${ent.name} 再次倒地，失去生命体征。`, 'bad');
+        if (typeof addBloodDecal === 'function') addBloodDecal(ent.x, ent.y);
+        return;
+      }
       ent.hp = 0; ent.downed = true; ent.bleed = 55; ent.state = 'DOWNED'; ent.aimTarget = null;
       pushLog(`${ent.name} 中弹倒地！`, 'bad');
       G.stats.maxDowned = Math.max(G.stats.maxDowned, G.ops.filter(o => o.downed).length);
@@ -634,6 +640,19 @@ function updateOp(op, dt) {
     }
     const ang = Math.atan2(ty - op.y, tx - op.x);
     if (!op.aimTarget) op.facing = ang;
+    // 踢开挡路的敌人，别在门口堆着
+    for (const e of G.enemies) {
+      if (!e.alive || e.wounded || e.detained || e.disguised) continue;
+      if (Math.hypot(e.x - op.x, e.y - op.y) < 0.55) {
+        const ea = Math.atan2(e.y - op.y, e.x - op.x);
+        const nx = e.x + Math.cos(ea) * 0.85, ny = e.y + Math.sin(ea) * 0.85;
+        if (!hitsSolid(nx, ny, e.r)) { e.x = nx; e.y = ny; }
+        e.stun = 0.7; e.target = null;
+        G.fx.push({ type: 'text', x: e.x, y: e.y - 0.4, t: 0, life: 0.6, text: '踢开', color: '#ffb347' });
+        pushLog(`${op.name}：让开！`, 'talk');
+        break;
+      }
+    }
     moveAgent(op, tx - op.x, ty - op.y, dt);
     return;
   }
@@ -641,6 +660,19 @@ function updateOp(op, dt) {
     op.moving = false;
     if (task.face !== undefined) op.facing = task.face;
     nextTask(op);
+    return;
+  }
+  if (task.type === 'heal') {
+    const t = G.ops.find(o => o.id === task.id);
+    if (!t || !t.alive || t.downed) { nextTask(op); return; }
+    if (Math.hypot(t.x - op.x, t.y - op.y) > 1.05) { opStepTo(op, t.x, t.y, dt); return; }
+    op.moving = false;
+    op.healT = (op.healT || 0) + dt;
+    if (op.healT > 1.6) {
+      t.hp = Math.max(t.hp, t.maxHp * 0.5);
+      pushLog(`${op.name}：包扎好了，${t.name}回一半血。`, 'good');
+      op.healT = 0; nextTask(op);
+    }
     return;
   }
   if (task.type === 'detain') {
@@ -709,7 +741,8 @@ function updateOp(op, dt) {
     }
     op.moving = false; op.reviveT += dt;
     if (op.reviveT > 2.6) {
-      t.downed = false; t.hp = 50; t.bleed = 0; t.tasks = []; t.task = null; t.state = 'HOLD';
+      t.downed = false; t.hp = Math.max(50, t.maxHp * 0.5); t.bleed = 0; t.tasks = []; t.task = null; t.state = 'HOLD';
+      t.revivedOnce = true;
       pushLog(`${op.name}：${t.name}拉回来了。`, 'good');
       op.reviveT = 0; op.rescuing = false; nextTask(op);
     }
@@ -736,6 +769,7 @@ function nextTask(op) {
 function updateEnemy(e, dt) {
   if (!e.alive) return;
   if (e.wounded || e.detained) { e.moving = false; e.muzzle = 0; return; }
+  if (e.stun > 0) { e.stun -= dt; e.moving = false; return; }
   if (e.disguised) {
     // 伪装成人质：有人靠近才现形
     const near = G.ops.some(o => o.alive && !o.downed && Math.hypot(o.x - e.x, o.y - e.y) < 2.6);
