@@ -660,7 +660,19 @@ function updateOp(op, dt) {
         break;
       }
     }
+    // 拐角/到点减速：转向时降速，避免贴墙甩尾和来回摆
+    let slow = 1;
+    const nxt = op.path[op.pathI + 1];
+    if (nxt) {
+      const a2 = Math.atan2(ty - op.y, tx - op.x);
+      const b2 = Math.atan2((nxt.y + 0.5) - ty, (nxt.x + 0.5) - tx);
+      if (Math.abs(angDiff(a2, b2)) > 0.6) slow = 0.55;
+    }
+    if (Math.hypot(tx - op.x, ty - op.y) < 0.8) slow = Math.min(slow, 0.6);
+    const spBase = op.speed;
+    op.speed = spBase * slow;
     moveAgent(op, tx - op.x, ty - op.y, dt);
+    op.speed = spBase;
     return;
   }
   if (task.type === 'hold') {
