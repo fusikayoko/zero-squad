@@ -707,6 +707,7 @@ function phaseDone(dt) {
 
 /* ---------- 行为：闪光 / C2 ---------- */
 function throwFlash(op, point) {
+  if (typeof V !== 'undefined') { V.flashWhite = Math.max(V.flashWhite || 0, 0.7); V.shake = Math.max(V.shake || 0, 0.22); }
   G.fx.push({ type: 'flash', x: point.x, y: point.y, t: 0, life: 0.8, r: 5.2 });
   G.fx.push({ type: 'ring', x: point.x, y: point.y, t: 0, life: 0.5, r: 3.4, color: '#ffffff' });
   pushLog('闪光弹！', 'sys');
@@ -725,6 +726,7 @@ function throwFlash(op, point) {
   noise(point.x, point.y, 16);
 }
 function explodeC2(tx, ty) {
+  if (typeof V !== 'undefined') { V.shake = Math.max(V.shake || 0, 0.8); V.flashWhite = Math.max(V.flashWhite || 0, 0.35); }
   G.fx.push({ type: 'flash', x: tx + 0.5, y: ty + 0.5, t: 0, life: 0.7, r: 4.5 });
   G.fx.push({ type: 'ring', x: tx + 0.5, y: ty + 0.5, t: 0, life: 0.8, r: 4, color: '#ffb347' });
   for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
