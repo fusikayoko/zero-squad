@@ -119,6 +119,18 @@ function squadUpdate(dt) {
     }
   }
 
+  // 半血以下：队友互相包扎，回一半血
+  for (const t of G.ops) {
+    if (!t.alive || t.downed || t.hp >= t.maxHp * 0.5) continue;
+    if (G.ops.some(o => o.task && o.task.type === 'heal' && o.task.id === t.id)) continue;
+    const medic = G.ops.filter(o => o.alive && !o.downed && o.id !== t.id && !o.aimTarget && !(o.task && (o.task.type === 'revive' || o.task.type === 'heal')))
+      .sort((a, b) => dist2(a, t) - dist2(b, t))[0];
+    if (medic && dist2(medic, t) < 9) {
+      opTaskRaw(medic, { type: 'heal', id: t.id });
+      callout(medic, `给${t.name}包扎。`, 'heal', 8);
+    }
+  }
+
   switch (SQ.phase) {
     case 'RESCUE': {
       SQ.rescueT += dt;
