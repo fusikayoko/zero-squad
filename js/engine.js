@@ -646,14 +646,15 @@ function updateOp(op, dt) {
   if (task.type === 'detain') {
     const t = G.enemies.find(e => e.id === task.id);
     if (!t || !t.alive || !t.wounded || t.detained) { nextTask(op); return; }
-    if (Math.hypot(t.x - op.x, t.y - op.y) > 0.85) { opStepTo(op, t.x, t.y, dt); return; }
+    if (Math.hypot(t.x - op.x, t.y - op.y) > 1.15) { opStepTo(op, t.x, t.y, dt); return; }
     op.moving = false;
+    if (!op.detainLogged) { op.detainLogged = true; pushLog(`${op.name}：控制倒地目标。`, 'talk'); }
     op.detainT = (op.detainT || 0) + dt;
-    if (op.detainT > 1.8) {
+    if (op.detainT > 0.9) {
       t.detained = true; t.state = 'DETAINED';
       G.stats.detained = (G.stats.detained || 0) + 1;
       pushLog(`${op.name}：已控制 1 名倒地目标。`, 'good');
-      op.detainT = 0; nextTask(op);
+      op.detainT = 0; op.detainLogged = false; nextTask(op);
     }
     return;
   }
