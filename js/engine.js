@@ -310,11 +310,20 @@ function hitsSolid(x, y, r) {
   return false;
 }
 function moveAgent(a, mvx, mvy, dt) {
-  if (Math.abs(mvx) < 1e-6 && Math.abs(mvy) < 1e-6) return;
+  if (Math.abs(mvx) < 1e-6 && Math.abs(mvy) < 1e-6) {
+    a.vx = (a.vx || 0) * Math.max(0, 1 - dt * 14);
+    a.vy = (a.vy || 0) * Math.max(0, 1 - dt * 14);
+    return;
+  }
   const len = Math.hypot(mvx, mvy);
-  const dx = mvx / len * a.speed * dt, dy = mvy / len * a.speed * dt;
-  if (!hitsSolid(a.x + dx, a.y, a.r)) a.x += dx; else if (!hitsSolid(a.x + dx * 0.4, a.y, a.r)) a.x += dx * 0.4;
-  if (!hitsSolid(a.x, a.y + dy, a.r)) a.y += dy; else if (!hitsSolid(a.x, a.y + dy * 0.4, a.r)) a.y += dy * 0.4;
+  // 速度平滑：起步/转向有加速，不会一脚油门一脚刹车
+  const tx = mvx / len * a.speed, ty = mvy / len * a.speed;
+  const k = Math.min(1, dt * 13);
+  a.vx = (a.vx || 0) + (tx - (a.vx || 0)) * k;
+  a.vy = (a.vy || 0) + (ty - (a.vy || 0)) * k;
+  const dx = a.vx * dt, dy = a.vy * dt;
+  if (!hitsSolid(a.x + dx, a.y, a.r)) a.x += dx; else if (!hitsSolid(a.x + dx * 0.4, a.y, a.r)) a.x += dx * 0.4; else a.vx *= 0.3;
+  if (!hitsSolid(a.x, a.y + dy, a.r)) a.y += dy; else if (!hitsSolid(a.x, a.y + dy * 0.4, a.r)) a.y += dy * 0.4; else a.vy *= 0.3;
   a.moving = true;
 }
 
@@ -1012,6 +1021,12 @@ function stepSim(dt) {
         Math.hypot(o.x - e.x, o.y - e.y) < 9 && losClear(o.x, o.y, e.x, e.y) &&
         Math.abs(angDiff(Math.atan2(e.y - o.y, e.x - o.x), o.facing)) < 0.7);
     }
+  }
+  // 转身平滑：朝向按最大角速度收敛，避免视角瞬间跳变
+  for (const a of G.ops.concat(G.enemies)) {
+    if (a._ft === undefined || Math.abs(angDiff(a.facing, a._ft)) > 1.4) a._ft = a.facing;
+    else a._ft += clamp(angDiff(a.facing, a._ft), -9 * dt, 9 * dt);
+    a.facing = a._ft;
   }
   // 挤开
   const all = G.ops.filter(o => o.alive && !o.downed).concat(G.enemies.filter(e => e.alive));
