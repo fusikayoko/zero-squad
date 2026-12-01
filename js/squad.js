@@ -121,8 +121,21 @@ function squadUpdate(dt) {
     case 'RESCUE': {
       SQ.rescueT += dt;
       const still = G.ops.find(o => o.downed && o.alive);
-      if (!still) { SQ.phase = SQ.prevPhase || 'NEXT'; }
-      else if (SQ.rescueT > 8) { SQ.phase = SQ.prevPhase || 'NEXT'; }
+      if (still && !SQ.rescueCover) {
+        // 一个人去拉，另外的人到附近架枪，不傻站
+        SQ.rescueCover = still.id;
+        const helpers = G.ops.filter(o => o.alive && !o.downed && !(o.task && o.task.type === 'revive'));
+        helpers.slice(0, 2).forEach((o, k) => {
+          const ang = (k === 0 ? -0.9 : 0.9) + (still.facing || 0);
+          const px = still.x + Math.cos(ang) * 1.5, py = still.y + Math.sin(ang) * 1.5;
+          if (walkable(Math.floor(px), Math.floor(py))) {
+            opTaskMove(o, px, py, ang + Math.PI);
+            callout(o, '我掩护，拉人！', 'coverrescue', 6);
+          }
+        });
+      }
+      if (!still) { SQ.phase = SQ.prevPhase || 'NEXT'; SQ.rescueCover = null; }
+      else if (SQ.rescueT > 10) { SQ.phase = SQ.prevPhase || 'NEXT'; SQ.rescueCover = null; }
       return;
     }
     case 'NEXT': return phaseNext(dt);
@@ -199,7 +212,11 @@ function phaseMove(dt) {
     if (p && Math.hypot(op.x - p.x, op.y - p.y) > 0.35) {
       if (!op.tasks.length || SQ.phaseT - (op.aiT || 0) > 0.45) {
         op.aiT = SQ.phaseT;
-        opTaskMove(op, p.x, p.y);
+        const lx = -Math.sin(lead.facing), ly = Math.cos(lead.facing);
+        const side = i === 0 ? 0.5 : i === 1 ? -0.5 : 0;
+        let tx = p.x + lx * side, ty = p.y + ly * side;
+        if (!walkable(Math.floor(tx), Math.floor(ty))) { tx = p.x; ty = p.y; }
+        opTaskMove(op, tx, ty);
       }
     } else {
       opHold(op, lead.facing);
@@ -440,6 +457,16 @@ function phaseEnter(dt) {
       op.enterDelay = p.delay;
       setTimeout(() => { if (op.alive && !op.downed) opTaskMove(op, p.x, p.y, Math.atan2(I.y - O.y, I.x - O.x)); }, p.delay * 1000);
       op.lightOn = true;
+    }
+    // 门后确认有威胁：盾兵打头，尖兵紧随
+    if (SQ.mirrored && (SQ.mirrored.hostiles > 0 || SQ.mirrored.monster)) {
+      const shield = opByCode('SHIELD'), lead = opByCode('LEAD');
+      const A = pts.LEAD, B = pts.SHIELD;
+      if (shield && lead) {
+        opTaskRaw(shield, { type: 'move', x: A.x, y: A.y });
+        setTimeout(() => { if (lead.alive && !lead.downed) opTaskMove(lead, B.x, B.y, Math.atan2(I.y - O.y, I.x - O.x)); }, 120);
+        callout(shield, '盾上，我先进。', 'shieldfirst', 6);
+      }
     }
     const lead = opByCode('LEAD');
     callout(lead, '进门！左边我的！', 'enter');
