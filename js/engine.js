@@ -1043,8 +1043,11 @@ function stepSim(dt) {
     if (d > 0.001 && d < minD) {
       // 软分离：只轻推少量，并衰减速度，避免来回弹
       const push = (minD - d) * 0.2, ux = dx / d, uy = dy / d;
-      if (!hitsSolid(a.x - ux * push, a.y - uy * push, a.r)) { a.x -= ux * push; a.y -= uy * push; a.vx *= 0.9; a.vy *= 0.9; }
-      if (!hitsSolid(b.x + ux * push, b.y + uy * push, b.r)) { b.x += ux * push; b.y += uy * push; b.vx *= 0.9; b.vy *= 0.9; }
+      // 入室阶段干员之间不做硬碰撞：一个接一个进，绝不卡门
+      if (!(a.kind === 'op' && b.kind === 'op' && typeof SQ !== 'undefined' && SQ.phase === 'ENTER')) {
+        if (!hitsSolid(a.x - ux * push, a.y - uy * push, a.r)) { a.x -= ux * push; a.y -= uy * push; a.vx *= 0.9; a.vy *= 0.9; }
+        if (!hitsSolid(b.x + ux * push, b.y + uy * push, b.r)) { b.x += ux * push; b.y += uy * push; b.vx *= 0.9; b.vy *= 0.9; }
+      }
       // 横向让位：两人同向挤在一起时往两侧分开
       if (a.kind === 'op' && b.kind === 'op') {
         const nx = -uy, ny = ux;
