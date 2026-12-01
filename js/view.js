@@ -1293,6 +1293,20 @@ function drawEnemy(ctx, e) {
 function drawEnemyLabel(ctx, e) {
   ctx.save();
   ctx.translate(e.x * TILE, e.y * TILE);
+  if (e.wounded && !e.detained) {
+    const op = G.ops.find(o => o.task && o.task.type === 'detain' && o.task.id === e.id);
+    const p = op ? clamp((op.detainT || 0) / 0.9, 0, 1) : 0;
+    ctx.font = '700 8px "Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffb347';
+    ctx.fillText(op ? '拘捕中' : '倒地', 0, -24);
+    if (op) {
+      ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(-16, -20, 32, 3);
+      ctx.fillStyle = '#4fe0c0'; ctx.fillRect(-16, -20, 32 * p, 3);
+    }
+    ctx.restore();
+    return;
+  }
   // 警戒标记
   const angry = e.state === 'COMBAT';
   ctx.font = '700 10px "Consolas",monospace';
