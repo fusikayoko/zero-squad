@@ -551,6 +551,17 @@ function phaseClear(dt) {
     });
   }
   const hostiles = roomEnemies(r);
+  // 房间里的异常情报：派最近的去回收
+  const roomIntel = (G.intel || []).filter(i => !i.taken && i.room === r.id);
+  if (!hostiles.length && roomIntel.length) {
+    const it = roomIntel[0];
+    const cand = G.ops.filter(o => o.alive && !o.downed).sort((a, b) => dist2(a, it) - dist2(b, it))[0];
+    if (cand && !(cand.task && cand.task.type === 'move')) {
+      opTaskMove(cand, it.x, it.y);
+      callout(cand, '把异常情报带走。', 'intel', 8);
+    }
+    if (SQ.phaseT < 9) return;
+  }
   const h = roomHostage(r);
   if (h && !h.secured) {
     const cand = G.ops.filter(o => o.alive && !o.downed).sort((a, b) => dist2(a, h) - dist2(b, h))[0];
@@ -681,6 +692,15 @@ function phaseDone(dt) {
     }
     if (SQ.phaseT > 25) { for (const w of wounded) { w.detained = true; G.stats.detained = (G.stats.detained || 0) + 1; } }
     return;
+  }
+  // 剩余异常情报
+  const leftIntel = (G.intel || []).filter(i => !i.taken);
+  if (leftIntel.length) {
+    const it = leftIntel[0];
+    const cand = G.ops.filter(o => o.alive && !o.downed).sort((a, b) => dist2(a, it) - dist2(b, it))[0];
+    if (cand && !(cand.task && cand.task.type === 'move')) opTaskMove(cand, it.x, it.y);
+    if (SQ.phaseT < 30) return;
+    for (const i2 of leftIntel) { i2.taken = true; G.stats.intel = (G.stats.intel || 0) + 1; }
   }
   // 剩余人质
   const h = G.hostages.find(x => x.alive && !x.secured);
