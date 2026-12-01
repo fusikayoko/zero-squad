@@ -204,6 +204,7 @@ function beginMove() {
   SQ.phase = 'MOVE'; SQ.phaseT = 0; SQ.stackSlots = null; SQ.mirrored = null;
   SQ.trail = []; SQ.trailT = 0;
   SQ.hasMonster = false; SQ.needPower = false; SQ.sealedThreshold = false; SQ.powerDone = false;
+  SQ.huntCleared = false; SQ.huntTotal = 0;
   SQ.sealAssigned = false; SQ.enterAssigned = false; SQ.powerAssigned = false;
   const lead = opByCode('LEAD');
   const ap = { x: SQ.door.outside.x + 0.5, y: SQ.door.outside.y + 0.5 };
@@ -596,6 +597,21 @@ function phaseClear(dt) {
 /* ---------- 搜索残敌 ---------- */
 function phaseHunt(dt) {
   SQ.phaseT += dt;
+  SQ.huntTotal = (SQ.huntTotal || 0) + dt;
+  // 搜捕阶段先解除所有封控，别让残敌被自己贴的封条挡在外面
+  if (!SQ.huntCleared) {
+    SQ.huntCleared = true;
+    for (const k of Object.keys(G.seals || {})) {
+      const [x, y] = k.split(',').map(Number);
+      delete G.seals[k]; setTile(x, y, T.DOORO);
+    }
+  }
+  // 兜底：长时间清不掉的残敌，由增援收尾，避免看起来卡死
+  if (SQ.huntTotal > 100 && roomAllHostiles().length) {
+    for (const e of G.enemies) if (e.alive && !e.wounded && !e.detained) { e.alive = false; G.stats.kills++; }
+    pushLog('指挥：剩余目标由增援清理，收队。', 'sys');
+    SQ.phase = 'DONE'; SQ.phaseT = 0; SQ.huntTotal = 0; return;
+  }
   // 分头扑敌：每人盯自己最近的，别四个人挤同一个点
   const hostilesNow = roomAllHostiles();
   if (hostilesNow.length) {
